@@ -1,38 +1,40 @@
-import { McpAgent } from "agents/mcp";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { DurableObject } from "cloudflare:workers";
+import { McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
 import { registerTools, makeCall, SERVER_INFO } from "../../shared/tools.mjs";
 
 interface Env {
   IBANCHECKER_API_KEY?: string;
 }
 
-type Props = { apiKey?: string };
-
-export class IBANCheckerMCP extends McpAgent<Env, unknown, Props> {
-  server = new McpServer(SERVER_INFO);
-
-  async init() {
-    const call = makeCall(() => {
-      const key = this.props?.apiKey || this.env.IBANCHECKER_API_KEY || "";
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (key) headers["Authorization"] = `Bearer ${key}`;
-      return headers;
-    });
-    registerTools(this.server, call);
-  }
-}
+// Sessions lived in this class until 1.4.3. Nothing calls it any more; it stays exported because the
+// deployed migration still names it and a rollback to 1.4.3 needs it.
+export class IBANCheckerMCP extends DurableObject<Env> {}
 
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    const apiKey =
+    const key =
       request.headers.get("x-api-key") ||
       request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ||
-      undefined;
+      env.IBANCHECKER_API_KEY ||
+      "";
 
-    // The session lives in a Durable Object that never sees this request's env; it only keeps the
-    // props handed over when the session starts, so the caller's key has to travel as a prop.
-    (ctx as ExecutionContext & { props?: Props }).props = apiKey ? { apiKey } : {};
+    // One server per request, closed over that request's key: callers never share a server and no
+    // key is kept once the answer is sent.
+    const createServer = () => {
+      const server = new McpServer(SERVER_INFO);
+      registerTools(
+        server,
+        makeCall(() => ({
+          "Content-Type": "application/json",
+          ...(key ? { Authorization: `Bearer ${key}` } : {}),
+        }))
+      );
+      return server;
+    };
 
-    return IBANCheckerMCP.serve("/mcp").fetch(request, env, ctx);
+    // The endpoint is public and reads its key from a header the caller sets, never from a cookie, so
+    // a foreign Origin gains nothing here; browser-based MCP clients have to be able to connect.
+    return createMcpHandler(createServer, { allowedOriginHostnames: "*" })(request, env, ctx);
   },
 } satisfies ExportedHandler<Env>;

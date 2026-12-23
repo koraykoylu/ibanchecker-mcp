@@ -1,6 +1,6 @@
 {
   "name": "@ibanchecker/mcp",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "mcpName": "io.github.koraykoylu/ibanchecker-mcp",
   "description": "MCP server for ibanchecker.cash: IBAN validation, extraction, format specs and BIC/SWIFT lookup tools for AI assistants",
   "license": "MIT",
@@ -30,6 +30,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",
-    "zod": "^3.23.8"
+    "zod": "^4.6.6"
   }
 }
