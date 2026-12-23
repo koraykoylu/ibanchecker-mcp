@@ -12,7 +12,7 @@ MCP (Model Context Protocol) server for [ibanchecker.cash](https://ibanchecker.c
 | `validate_bulk_ibans` | Validate up to 100 IBANs in one call |
 | `extract_ibans_from_text` | Find and validate every IBAN inside a block of text (emails, invoices, spreadsheets) |
 | `get_iban_format` | IBAN format specification for any of 92 supported countries |
-| `lookup_bic` | Look up a bank by BIC/SWIFT code |
+| `lookup_bic` | Look up a bank by BIC/SWIFT code: name, address, EPC scheme listings, LEI, registered office and parent company |
 
 No IBAN data is logged or stored; validation runs in memory on Cloudflare's edge. See the [security page](https://ibanchecker.cash/security) for details.
 

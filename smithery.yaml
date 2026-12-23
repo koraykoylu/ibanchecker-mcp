@@ -6,7 +6,7 @@ startCommand:
       ibancheckerApiKey:
         type: string
         title: IBANChecker API Key
-        description: "API key from ibanchecker.cash/api-docs, needed for the validation and extraction tools (the free key covers 100 requests a month)."
+        description: "API key from ibanchecker.cash/api-docs, needed by every tool except get_iban_format (the free key covers 100 requests a month of single validation)."
     required: []
   commandFunction: |-
     (config) => ({
