@@ -155,7 +155,7 @@ export function registerTools(server, call) {
       title: "Look Up Bank by BIC/SWIFT",
       description:
         "Look up a financial institution by its BIC (Business Identifier Code, also called SWIFT code) and return the matching bank's details.\n\n" +
-        "Accepts an 8-character (head office) or 11-character (branch) BIC. Returns JSON with `bic`, `bic8`, `bank_name`, `bank_logo` (same shape as in `validate_iban`; filled on the Basic plan and above, always null on the Free plan and on trial calls, and null on a paid plan when no verified logo is held), `city`, `country_code`, `country_name`, `sepa`, the institution `type` and its `status`. " +
+        "Accepts an 8-character (head office) or 11-character (branch) BIC. Returns JSON with `bic`, `bic8`, `bank_name`, `bank_logo` (same shape as in `validate_iban`; filled on the Basic plan and above, always null on the Free plan and on trial calls, and null on a paid plan when no verified logo is held), `city`, `country_code`, `country_name`, `sepa`, the institution `type` and its `status`, plus `address`, `postal_code`, `schemes` (`sct`, `sct_inst`, `sdd_core`, `sdd_b2b`, `vop`: the bank's EPC register listings today), `lei` and `lei_lapsed_since`, `registered_office` and `parent_company`. Every field is present and a value not held is null. " +
         "Use this to resolve a BIC to a human-readable bank, to confirm a SWIFT code is real, or to enrich a validated IBAN with institution details. " +
         "An unknown or malformed BIC returns an error result rather than a guess; codes are never fabricated. " +
         "Requires an API key on the Basic plan or above, or a free key whose address has a verified ibanchecker.cash account.",
