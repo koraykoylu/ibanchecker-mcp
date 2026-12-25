@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const API_BASE = "https://ibanchecker.cash/api/v1";
 
-export const SERVER_INFO = { name: "ibanchecker-mcp", version: "1.4.4" };
+export const SERVER_INFO = { name: "ibanchecker-mcp", version: "1.4.5" };
 
 export function makeCall(getHeaders) {
   return async function call(path, init = {}) {
