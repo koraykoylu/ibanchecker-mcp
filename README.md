@@ -96,7 +96,7 @@ Every tool except `get_iban_format` needs an API key, and what a key can call fo
 | `extract_ibans_from_text` | no | up to 5,000 characters a call | trial with a verified account | up to 50,000 |
 | `get_iban_format` | yes | yes | yes | yes |
 
-`get_iban_format` also works without a key, up to 100 requests an hour per IP. A free key covers 100 requests a month and arrives by email in seconds: get one at [ibanchecker.cash/api-docs](https://ibanchecker.cash/api-docs). A free account on the same address, at [ibanchecker.cash/dashboard](https://ibanchecker.cash/dashboard), opens the trials. Bulk validation and extraction count one request per IBAN. See [ibanchecker.cash/pricing](https://ibanchecker.cash/pricing) for higher volumes. Pass the key as:
+`get_iban_format` also works without a key; it is limited to 100 requests an hour per IP, with or without one. A free key covers 100 requests a month and arrives by email in seconds: get one at [ibanchecker.cash/api-docs](https://ibanchecker.cash/api-docs). A free account on the same address, at [ibanchecker.cash/dashboard](https://ibanchecker.cash/dashboard), opens the trials. Bulk validation and extraction count one request per IBAN, and all keys of the same email address share one monthly quota. See [ibanchecker.cash/pricing](https://ibanchecker.cash/pricing) for higher volumes. Pass the key as:
 
 - `IBANCHECKER_API_KEY` env var (stdio mode), or
 - `Authorization: Bearer <key>` / `x-api-key` header (remote mode).

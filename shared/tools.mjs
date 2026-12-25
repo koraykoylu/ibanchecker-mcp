@@ -31,7 +31,7 @@ export function makeCall(getHeaders) {
           : res.status === 403
             ? " (this key's plan does not include the tool and the error names the plan that does; a free key can try it after signing in at ibanchecker.cash/dashboard with the same address)"
             : res.status === 429
-              ? " (limit reached: a free key covers 100 requests a month, format lookups without a key 100 an hour)"
+              ? " (limit reached: the monthly quota is shared by all keys of the same email address, 100 requests on the Free plan, and a call that costs more than what is left is refused; format lookups are limited to 100 an hour per IP, with or without a key)"
               : "";
       const detail = typeof data === "string" ? data : JSON.stringify(data, null, 2);
       return {
@@ -134,7 +134,7 @@ export function registerTools(server, call) {
         "Return the IBAN format specification for a country, covering 92 supported IBAN-using countries.\n\n" +
         "Returns JSON describing the country's total IBAN length, the BBAN layout (bank code, branch code, and account number positions and lengths), an example IBAN, and the SEPA-membership flag. " +
         "Use this to understand or display how a country's IBAN is structured, to build input masks, or to explain a validation failure, not to validate a specific number (use `validate_iban` for that). " +
-        "An unsupported or unknown country code returns an error result describing the problem. Works without an API key, up to 100 requests an hour per IP.",
+        "An unsupported or unknown country code returns an error result describing the problem. Works without an API key; limited to 100 requests an hour per IP, with or without one.",
       inputSchema: {
         country_code: z
           .string()
@@ -155,7 +155,7 @@ export function registerTools(server, call) {
       title: "Look Up Bank by BIC/SWIFT",
       description:
         "Look up a financial institution by its BIC (Business Identifier Code, also called SWIFT code) and return the matching bank's details.\n\n" +
-        "Accepts an 8-character (head office) or 11-character (branch) BIC. Returns JSON with `bic`, `bic8`, `bank_name`, `bank_logo` (same shape as in `validate_iban`; filled on the Basic plan and above, always null on the Free plan and on trial calls, and null on a paid plan when no verified logo is held), `city`, `country_code`, `country_name`, `sepa`, the institution `type` and its `status`, plus `address`, `postal_code`, `schemes` (`sct`, `sct_inst`, `sdd_core`, `sdd_b2b`, `vop`: the bank's EPC register listings today), `lei` and `lei_lapsed_since`, `registered_office` and `parent_company`. Every field is present and a value not held is null. " +
+        "Accepts an 8- or 11-character BIC. The last three characters of an 11-character BIC name a branch or, in some banking networks, a member bank, so the first eight do not always identify a single institution. Returns JSON with `bic`, `bic8`, `bank_name`, `bank_logo` (same shape as in `validate_iban`; filled on the Basic plan and above, always null on the Free plan and on trial calls, and null on a paid plan when no verified logo is held), `city`, `country_code`, `country_name`, `sepa`, the institution `type` and its `status`, plus `address`, `postal_code`, `schemes` (`sct`, `sct_inst`, `sdd_core`, `sdd_b2b`, `vop`: the bank's EPC register listings today), `lei` and `lei_lapsed_since`, `registered_office` and `parent_company`. Every field is present and a value not held is null. " +
         "Use this to resolve a BIC to a human-readable bank, to confirm a SWIFT code is real, or to enrich a validated IBAN with institution details. " +
         "An unknown or malformed BIC returns an error result rather than a guess; codes are never fabricated. " +
         "Requires an API key on the Basic plan or above, or a free key whose address has a verified ibanchecker.cash account.",
