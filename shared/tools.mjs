@@ -1,8 +1,9 @@
+import { Buffer } from "node:buffer";
 import { z } from "zod";
 
 export const API_BASE = "https://ibanchecker.cash/api/v1";
 
-export const SERVER_INFO = { name: "ibanchecker-mcp", version: "1.4.5" };
+export const SERVER_INFO = { name: "ibanchecker-mcp", version: "1.5.0" };
 
 export function makeCall(getHeaders) {
   return async function call(path, init = {}) {
@@ -14,6 +15,12 @@ export function makeCall(getHeaders) {
         content: [{ type: "text", text: `Request to ibanchecker.cash failed: ${err?.message ?? String(err)}` }],
         isError: true,
       };
+    }
+
+    const type = res.headers.get("content-type")?.split(";")[0] ?? "";
+    if (res.ok && type.startsWith("image/")) {
+      const image = Buffer.from(await res.arrayBuffer());
+      return { content: [{ type: "image", data: image.toString("base64"), mimeType: type }] };
     }
 
     const raw = await res.text();
@@ -64,6 +71,8 @@ export function registerTools(server, call) {
         "When the bank/branch code maps to a known institution, the response also includes the bank name, BIC/SWIFT code, and country.\n\n" +
         "Returns JSON with `valid` (boolean), `iban`, `formatted`, `country`, `country_name`, `check_digits`, `bban`, and, when the bank is recognized, `bank_name`, `bic`, `bank_code`, `bank_city`, `bank_logo`, `sepa` and `national_check_valid`. " +
         "`bank_logo` is the bank's logo as the ibanchecker.cash result card shows it: `on_light` and `on_dark` file URLs, `dark_needs_light_backing` (true when the dark file should sit on a light chip) and `format` (svg, png or webp). Logos come with the Basic plan and above: on the Free plan, trial calls included, `bank_logo` is always null. On a paid plan it is null when no verified logo is held for the bank, or when the bank code belongs to an institution other than the BIC's holder. Logos are the banks' trademarks, provided to identify the bank. " +
+        "`payment_check` (Basic plan and above) is what to read before paying a valid IBAN: `bank_status` (active, merged, closed, or null when no bank is held for the code), `bank_code_withdrawn`, and `warnings`, each with a `code` (BANK_MERGED, BANK_CLOSED, BANK_CODE_WITHDRAWN, BANK_NOTICE, SORT_CODE_MISMATCH, NATIONAL_CHECK_FAILED), a `message`, and the bank's `successor` and the notice's `source` where one is held. It never changes `valid`, and it does not say whether the account exists or whose it is. " +
+        "`schemes` (Starter plan and above) is the bank's place in the EPC registers today: `sct`, `sct_inst`, `sdd_core`, `sdd_b2b` and `vop`, each true, false or null when not known; all five are null for a closed or merged bank. Both are null below their plan, on trial calls and for an invalid IBAN. " +
         "An invalid IBAN still returns a result, with `valid: false`, an `error` message and an `error_code` (e.g. INVALID_CHECKSUM, INVALID_LENGTH, UNKNOWN_COUNTRY); it does not throw.\n\n" +
         "Use this when you have one account number to verify. For many IBANs prefer `validate_bulk_ibans`; to pull IBANs out of prose use `extract_ibans_from_text` first. " +
         "No account data is stored; validation runs in memory and is discarded. Requires an API key; a free key from ibanchecker.cash/api-docs covers 100 requests a month.",
@@ -87,7 +96,7 @@ export function registerTools(server, call) {
       description:
         "Validate a batch of up to 100 IBANs in one call, applying the same ISO 13616 checks as `validate_iban` (country, length, BBAN structure, MOD-97).\n\n" +
         "Returns JSON with `count`, `valid_count`, `invalid_count` and `results`, one entry per IBAN in input order, each shaped like a `validate_iban` result.\n\n" +
-        "Use this instead of calling `validate_iban` in a loop when checking a list (e.g. a payment file or a column of supplier accounts). Split inputs larger than 100 into multiple calls. " +
+        "Use this instead of calling `validate_iban` in a loop when checking a list (e.g. a payment file or a column of supplier accounts). The limit of 100 is this tool's own, because the results go into the conversation; split a longer list into multiple calls. " +
         "Account numbers are validated in memory and never stored. Requires an API key on the Basic plan or above; a free key whose address has a verified ibanchecker.cash account can try it with up to 10 IBANs per call. Each IBAN counts as one request.",
       inputSchema: {
         ibans: z
@@ -172,5 +181,42 @@ export function registerTools(server, call) {
       annotations: READ_ONLY_ANNOTATIONS,
     },
     ({ bic }) => call(`/swift/${bic.toUpperCase()}`)
+  );
+
+  server.registerTool(
+    "create_payment_qr",
+    {
+      title: "Create Payment QR Code",
+      description:
+        "Draw the EPC payment QR code (also called GiroCode) for a SEPA account and return it as a PNG image. Banking apps read it to fill in a SEPA transfer in euros; it does not make a payment.\n\n" +
+        "Needs the beneficiary's `iban` and `name`. Give `reference` (free text) or `structured_reference` (ISO 11649, RF...), not both. " +
+        "Use the values exactly as the user gave them and never fill in a missing IBAN, name or amount by guessing: whoever scans the code pays the account in it. " +
+        "A field that cannot go into the code returns an error result with the code INVALID_QR_FIELD and the field's name, and uses no request. Nothing is stored. " +
+        "Requires an API key on the Basic plan or above, or a free key whose address has a verified ibanchecker.cash account. Each code counts as one request.",
+      inputSchema: {
+        iban: z.string().min(5).describe("The beneficiary's IBAN, a SEPA account. Spaces are tolerated."),
+        name: z.string().min(1).max(70).describe("The beneficiary's name, up to 70 characters. Not the bank's name."),
+        amount: z
+          .string()
+          .regex(/^\d{1,9}(\.\d{1,2})?$/)
+          .optional()
+          .describe("Amount in euros with a point as the decimal separator, 0.01 to 999999999.99 (e.g. '49.90'). Leave out to let the payer enter it."),
+        reference: z.string().max(140).optional().describe("Free-text remittance information, up to 140 characters (e.g. 'Invoice 2026-118')."),
+        structured_reference: z
+          .string()
+          .optional()
+          .describe("ISO 11649 creditor reference (e.g. 'RF18539007547034'), instead of `reference`."),
+        bic: z
+          .string()
+          .regex(/^[A-Za-z0-9]{8}([A-Za-z0-9]{3})?$/)
+          .optional()
+          .describe("The bank's BIC. Needed only for an account outside the EEA whose bank is not in the directory."),
+        purpose: z.string().max(4).optional().describe("Purpose code of up to four characters (e.g. 'SUPP')."),
+        info: z.string().max(70).optional().describe("Note to the payer, up to 70 characters."),
+        size: z.number().int().min(128).max(2048).optional().describe("Width of the image in pixels, 128 to 2048. 512 unless set."),
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    (input) => call("/qr", { method: "POST", body: JSON.stringify({ ...input, format: "png" }) })
   );
 }

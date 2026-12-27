@@ -1,8 +1,8 @@
 {
   "name": "@ibanchecker/mcp",
-  "version": "1.4.5",
+  "version": "1.5.0",
   "mcpName": "io.github.koraykoylu/ibanchecker-mcp",
-  "description": "MCP server for ibanchecker.cash: IBAN validation, extraction, format specs and BIC/SWIFT lookup tools for AI assistants",
+  "description": "MCP server for ibanchecker.cash: IBAN validation, extraction, format specs, BIC/SWIFT lookup and payment QR code tools for AI assistants",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
